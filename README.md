@@ -1,4 +1,4 @@
-## Auto Porter Blender Addon
+[![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&pause=1000&color=DBEEF7&center=true&random=true&width=435&lines=Auto+Porter+Blender+Addon)](https://git.io/typing-svg)
 
 A Blender addon that simplifies some of the setup when porting assets.  
 Tested on Blender 4.1 to 5.x.
