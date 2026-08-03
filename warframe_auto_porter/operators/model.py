@@ -55,6 +55,11 @@ class ImportModelOperator(bpy.types.Operator):
                         collection.objects.unlink(obj)
                     new_collection.objects.link(obj)
             process_object(obj)
+        if props.LEVEL_IMPORT and props.USE_AL:
+            from ..utils.asset_library import link_asset_library_materials
+            link_asset_library_materials(context.selected_objects)
+            from ..materials.geonodes import setup_al_geonodes_for_objects
+            setup_al_geonodes_for_objects(context.selected_objects, props)
         collections_dict = {}
 
         self.report({"INFO"}, "Model imported successfully")
@@ -73,9 +78,23 @@ class ExperimentalModeOperator(bpy.types.Operator):
         set_up_mats = []
         bpy.ops.wm.import_model("EXEC_DEFAULT")
 
+        if props.USE_AL:
+            from ..utils.asset_library import link_asset_library_materials
+            link_asset_library_materials(context.selected_objects)
+            from ..materials.geonodes import setup_al_geonodes_for_objects
+            setup_al_geonodes_for_objects(context.selected_objects, props)
+
         for obj in context.selected_objects:
             if obj.type != "MESH":
                 continue
+
+            mat = obj.data.materials[0] if obj.data.materials else None
+            if not mat:
+                continue
+
+            if mat.library is not None:
+                continue
+
             if obj.data.materials[0].name.split(".")[0] in set_up_mats:
                 continue
             material_path = obj.data.materials[0].get("FullPath")
@@ -133,9 +152,8 @@ class ExperimentalModeOperator(bpy.types.Operator):
                 continue
             print(f"Chosen material: {material_name}")
             original_base_name = None
-            if obj and obj.data and hasattr(obj.data, "materials") and obj.data.materials:
-                if obj.data.materials[0]:
-                    original_base_name = obj.data.materials[0].name.split(".")[0]
+            if obj and obj.data and obj.data.materials and obj.data.materials[0]:
+                original_base_name = obj.data.materials[0].name.split(".")[0]
 
             before = set(bpy.data.materials.keys())
 
@@ -143,7 +161,7 @@ class ExperimentalModeOperator(bpy.types.Operator):
             bpy.ops.wm.append(
                 directory=os.path.join(shader_blend_path, "Material") + os.sep,
                 filename=material_name,
-                do_reuse_local_id=False,
+                do_reuse_local_id=True,
             )
             after = set(bpy.data.materials.keys())
             new_material_names = after - before
@@ -153,7 +171,7 @@ class ExperimentalModeOperator(bpy.types.Operator):
                 set_up_mats.append(obj.data.materials[0].name.split(".")[0])
                 continue
 
-            new_material = bpy.data.materials[list(new_material_names)[0]]
+            new_material = bpy.data.materials[next(iter(new_material_names))]
             self.report({"INFO"}, f"Appended material: {material_name}")
 
             after_images = set(bpy.data.images.keys())

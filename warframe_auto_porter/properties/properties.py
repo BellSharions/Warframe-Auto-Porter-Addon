@@ -130,6 +130,11 @@ class WarframeAddonProperties(bpy.types.PropertyGroup):
         description="Due to differences, level import is slightly different. Choose it if you import levels",
         default=False,
     )
+    USE_AL: BoolProperty(
+        name="Use Asset Library",
+        description="Link materials from Warframe Asset Library instead of setting up from scratch",
+        default=False,
+    )
     USE_PATHS: BoolProperty(
         name="Enable automatic paths",
         description="If deselected - new fields with required paths will appear",
@@ -259,6 +264,16 @@ class WarframeAddonProperties(bpy.types.PropertyGroup):
     )
     ram_amount: IntProperty(name="Ram Amount (GB)", default=8)
     separate_mode: BoolProperty(name="Separate Stages", default=False)
+    normal_from_blend: BoolProperty(
+        name="Select Normal Map from Blend File",
+        description="Toggle between disk file and blend file for normal map selection",
+        default=False,
+    )
+    normal_map_select: EnumProperty(
+        name="Normal Map",
+        description="Select a normal map image from the blend file",
+        items=get_image_items,
+    )
     image_select: bpy.props.EnumProperty(
         name="Height Map", description="Select an image from the blend file", items=get_image_items
     )

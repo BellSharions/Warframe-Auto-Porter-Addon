@@ -1,5 +1,7 @@
 import bpy
 
+from ..utils.asset_library import is_al_configured
+
 
 class SetupPanelOperator(bpy.types.Panel):
     bl_label = "Warframe Model Setup"
@@ -23,6 +25,13 @@ class SetupPanelOperator(bpy.types.Panel):
         if props.mode == "IMPORT":
             box.prop(props, "USE_PATHS")
             box.prop(props, "LEVEL_IMPORT")
+            row = box.row()
+            row.enabled = is_al_configured()
+            row.prop(props, "USE_AL")
+            if not is_al_configured():
+                warn = box.box()
+                warn.label(text="Asset library 'Warframe AL' is not set up.")
+                warn.label(text="Add it in Edit > Preferences > File Paths > Asset Libraries")
             box.prop(props, "USE_EXTRACTOR")
             if not props.USE_PATHS:
                 box.prop(props, "model_file_path")
@@ -84,7 +93,11 @@ class SetupPanelOperator(bpy.types.Panel):
         if props.mode == "3DPRINT":
             box.prop(props, "separate_mode")
             convert = box.box()
-            convert.prop(props, "normal_to_height_path")
+            convert.prop(props, "normal_from_blend")
+            if props.normal_from_blend:
+                convert.prop(props, "normal_map_select")
+            else:
+                convert.prop(props, "normal_to_height_path")
             convert.prop(props, "invert_green")
 
             if props.separate_mode:
@@ -118,6 +131,13 @@ class SetupPanelOperator(bpy.types.Panel):
             box.prop(props, "USE_PATHS")
             box.prop(props, "USE_EXTRACTOR")
             box.prop(props, "LEVEL_IMPORT")
+            row = box.row()
+            row.enabled = is_al_configured()
+            row.prop(props, "USE_AL")
+            if not is_al_configured():
+                warn = box.box()
+                warn.label(text="Asset library 'Warframe AL' is not set up.")
+                warn.label(text="Add it in Edit > Preferences > File Paths > Asset Libraries")
             box.prop(props, "RESET_PARAMETERS")
             if not props.USE_PATHS:
                 box.prop(props, "model_file_path")

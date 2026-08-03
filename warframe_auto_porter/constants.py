@@ -91,6 +91,7 @@ special_reset_rules = {
     "Fix Tangent": 1,
     "SkinToneMult": 1,
     "SpecularMap sRGB": 1,
+    "EffectsIntensity XYZ": tuple([1, 1, 1]),
 }
 
 special_aliases = {
@@ -113,6 +114,9 @@ special_skips_mat = {
 }
 
 texture_ignores = ["BaseMaterialMetal"]
+
+AL_LIBRARY_NAME = "Warframe AL"
+AL_exceptions = {"backdrop"}
 
 extractor_commands = {
     "Texture": '{0} --extract-textures --texture-format {2} --cache-dir "{1}" --internal-path "{3}" --output-path "{4}"',

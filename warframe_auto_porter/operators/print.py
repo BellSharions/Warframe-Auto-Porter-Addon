@@ -9,9 +9,15 @@ class NormalToHeightOperator(bpy.types.Operator):
     bl_label = "Convert Normal to Height"
 
     def execute(self, context):
-        normal_img = bpy.data.images.load(
-            bpy.context.scene.warframe_tools_props.normal_to_height_path, check_existing=False
-        )
+        props = bpy.context.scene.warframe_tools_props
+
+        if props.normal_from_blend:
+            normal_img = bpy.data.images.get(props.normal_map_select)
+            if not normal_img or normal_img.name == "NONE":
+                self.report({"ERROR"}, "No normal map image selected")
+                return {"CANCELLED"}
+        else:
+            normal_img = bpy.data.images.load(props.normal_to_height_path, check_existing=False)
         normal_img.colorspace_settings.name = "Non-Color"
         height_data = self.normal_to_height(normal_img, iterations=2000)
 
