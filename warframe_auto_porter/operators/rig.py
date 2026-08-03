@@ -21,8 +21,6 @@ class AppendRigOperator(bpy.types.Operator):
     def execute(self, context):
         if not self.rig_name:
             return {"CANCELLED"}
-        original_selection = context.selected_objects
-        original_active = context.active_object
         selected = context.selected_objects
         bpy.ops.wm.append(
             directory=os.path.join(bpy.context.scene.warframe_tools_props.rig_path, "Collection")
@@ -56,11 +54,10 @@ class AppendRigOperator(bpy.types.Operator):
         for obj in selected:
             print(obj)
             for mod in obj.modifiers:
-                if mod.type == "ARMATURE":
-                    if mod.object != target_armature:
-                        old_armatures.add(mod.object)
-                        mod.object = target_armature
-                        updated_count += 1
+                if mod.type == "ARMATURE" and mod.object != target_armature:
+                    old_armatures.add(mod.object)
+                    mod.object = target_armature
+                    updated_count += 1
         special_rigs = {
             "face rig": ["Face Metarig", "MetaRig"],
             "long arm rig": ["Long Arm Metarig", "Long Arm Metarig"],

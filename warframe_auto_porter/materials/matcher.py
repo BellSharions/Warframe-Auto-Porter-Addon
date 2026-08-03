@@ -26,9 +26,7 @@ def _should_exclude_material(mat_name):
     mat_lower = mat_name.lower()
     if re.search(r"\bstroke\b", mat_lower):
         return True
-    if re.search(r"\bdev\b", mat_lower):
-        return True
-    return False
+    return bool(re.search(r"\bdev\b", mat_lower))
 
 
 def _filter_by_shader_bracket(materials, shader_name):
@@ -57,7 +55,7 @@ def _filter_by_shader_bracket(materials, shader_name):
 
 def get_best_material_from_blend(blend_path, params, shader_name=None):
     materials = []
-    with bpy.data.libraries.load(blend_path, link=False) as (data_from, data_to):
+    with bpy.data.libraries.load(blend_path, link=False) as (data_from, _data_to):
         for mat_name in data_from.materials:
             if not _should_exclude_material(mat_name):
                 materials.append(mat_name)
@@ -124,11 +122,11 @@ def get_best_material_from_blend(blend_path, params, shader_name=None):
 
 def get_shader_items(self, context):
     items = []
-    if not os.path.exists(bpy.context.scene.warframe_tools_props.pathToShader):
+    if not os.path.exists(bpy.context.scene.warframe_tools_props.path_to_shader):
         return items
     with bpy.data.libraries.load(
-        bpy.context.scene.warframe_tools_props.pathToShader, link=False
-    ) as (data_from, data_to):
+        bpy.context.scene.warframe_tools_props.path_to_shader, link=False
+    ) as (data_from, _data_to):
         for mat_name in data_from.materials:
             if "dots stroke" not in mat_name.lower():
                 items.append((mat_name, mat_name, ""))
@@ -141,7 +139,7 @@ def get_rig_items(self, context):
         return items
     with bpy.data.libraries.load(bpy.context.scene.warframe_tools_props.rig_path, link=False) as (
         data_from,
-        data_to,
+        _data_to,
     ):
         for rig_name in data_from.collections:
             print(rig_name)

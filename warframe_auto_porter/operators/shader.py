@@ -29,21 +29,26 @@ class AppendMaterialOperator(bpy.types.Operator):
         try:
             for obj in context.selected_objects:
                 original_base_name = None
-                if obj and obj.data and hasattr(obj.data, "materials") and obj.data.materials:
-                    if obj.data.materials[0]:
-                        original_base_name = obj.data.materials[0].name.split(".")[0]
+                if (
+                    obj
+                    and obj.data
+                    and hasattr(obj.data, "materials")
+                    and obj.data.materials
+                    and obj.data.materials[0]
+                ):
+                    original_base_name = obj.data.materials[0].name.split(".")[0]
 
                 before = set(bpy.data.materials.keys())
 
                 before_images = set(bpy.data.images.keys())
                 print(
-                    os.path.join(context.scene.warframe_tools_props.pathToShader, "Material")
+                    os.path.join(context.scene.warframe_tools_props.path_to_shader, "Material")
                     + os.sep
                 )
                 print(self.material_name)
                 bpy.ops.wm.append(
                     directory=os.path.join(
-                        context.scene.warframe_tools_props.pathToShader, "Material"
+                        context.scene.warframe_tools_props.path_to_shader, "Material"
                     )
                     + os.sep,
                     filename=self.material_name,
@@ -56,7 +61,7 @@ class AppendMaterialOperator(bpy.types.Operator):
                     self.report({"ERROR"}, "Failed to append material")
                     return {"CANCELLED"}
 
-                new_material = bpy.data.materials[list(new_material_names)[0]]
+                new_material = bpy.data.materials[next(iter(new_material_names))]
                 self.report({"INFO"}, f"Appended material: {self.material_name}")
 
                 after_images = set(bpy.data.images.keys())
@@ -66,8 +71,8 @@ class AppendMaterialOperator(bpy.types.Operator):
                 gn_node_groups = []
                 try:
                     with bpy.data.libraries.load(
-                        context.scene.warframe_tools_props.pathToShader, link=False
-                    ) as (data_from, data_to):
+                        context.scene.warframe_tools_props.path_to_shader, link=False
+                    ) as (data_from, _data_to):
                         gn_node_groups = [
                             name for name in data_from.node_groups if name.startswith("Gn")
                         ]
@@ -79,7 +84,7 @@ class AppendMaterialOperator(bpy.types.Operator):
                         try:
                             bpy.ops.wm.append(
                                 directory=os.path.join(
-                                    context.scene.warframe_tools_props.pathToShader, "NodeTree"
+                                    context.scene.warframe_tools_props.path_to_shader, "NodeTree"
                                 )
                                 + os.sep,
                                 filename=node_group_name,
@@ -153,7 +158,7 @@ class SetupShaderOperator(bpy.types.Operator):
             context.object,
             mat,
             material_data,
-            props.pathToTextures,
+            props.path_to_textures,
             model_path,
             texture_locations,
             shader_data,

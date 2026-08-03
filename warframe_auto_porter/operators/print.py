@@ -205,7 +205,6 @@ class RunAllOperationsOperator(bpy.types.Operator):
     bl_description = "Execute normal map conversion, subdivision, and height deformation"
 
     def execute(self, context):
-        props = bpy.context.scene.warframe_tools_props
 
         try:
             bpy.ops.dprint.normal_to_height()

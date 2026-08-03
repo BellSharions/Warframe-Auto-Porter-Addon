@@ -345,7 +345,7 @@ class BakeTexturesOperator(bpy.types.Operator):
             if blend_path:
                 output_dir = os.path.join(os.path.dirname(blend_path), "BakedTextures")
             else:
-                self.report({"WARNING"}, "No output directory and unsaved blend – image not saved")
+                self.report({"WARNING"}, "No output directory and unsaved blend - image not saved")
                 return
 
         try:

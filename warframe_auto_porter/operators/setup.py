@@ -56,10 +56,10 @@ class SetupPathsOperator(bpy.types.Operator):
     extractor_path: bpy.props.StringProperty(subtype="FILE_PATH")
     cache_path: bpy.props.StringProperty(subtype="DIR_PATH")
     shader_library_path: bpy.props.StringProperty(subtype="DIR_PATH")
-    pathToShader: bpy.props.StringProperty(subtype="FILE_PATH")
-    pathToRig: bpy.props.StringProperty(subtype="FILE_PATH")
+    path_to_shader: bpy.props.StringProperty(subtype="FILE_PATH")
+    path_to_rig: bpy.props.StringProperty(subtype="FILE_PATH")
     root: bpy.props.StringProperty(subtype="DIR_PATH")
-    pathToTextures: bpy.props.StringProperty(subtype="DIR_PATH")
+    path_to_textures: bpy.props.StringProperty(subtype="DIR_PATH")
     normal_to_height_path: bpy.props.StringProperty(subtype="DIR_PATH")
 
     filter_glob: bpy.props.StringProperty(default="*")
@@ -72,13 +72,13 @@ class SetupPathsOperator(bpy.types.Operator):
         if mode == "IMPORT":
             steps.append(("model_file_path", "Select Model File (.glb)", "file", "*.glb"))
         elif mode == "APPEND":
-            steps.append(("pathToShader", "Select Shader Blend File", "file", "*.blend"))
+            steps.append(("path_to_shader", "Select Shader Blend File", "file", "*.blend"))
         elif mode == "RIG":
-            self.pathToRig = bpy.context.scene.warframe_tools_props.rig_path
+            self.path_to_rig = bpy.context.scene.warframe_tools_props.rig_path
             if bpy.context.scene.warframe_tools_props.USE_ROOT_LOCATION and (
-                self.pathToRig is None or self.pathToRig == ""
+                self.path_to_rig is None or self.path_to_rig == ""
             ):
-                steps.append(("pathToRig", "Select Rig Blend File", "file", "*.blend"))
+                steps.append(("path_to_rig", "Select Rig Blend File", "file", "*.blend"))
         elif mode == "BAKE":
             return steps
         elif mode == "3DPRINT":
@@ -110,7 +110,7 @@ class SetupPathsOperator(bpy.types.Operator):
             ):
                 steps.append(("root", "Select Root Directory", "directory", ""))
             elif not bpy.context.scene.warframe_tools_props.USE_ROOT_LOCATION:
-                steps.append(("pathToTextures", "Select Textures Directory", "directory", ""))
+                steps.append(("path_to_textures", "Select Textures Directory", "directory", ""))
         return steps
 
     def invoke(self, context, event):
@@ -126,10 +126,10 @@ class SetupPathsOperator(bpy.types.Operator):
         self.extractor_path = ""
         self.cache_path = ""
         self.shader_library_path = ""
-        self.pathToShader = ""
-        self.pathToRig = ""
+        self.path_to_shader = ""
+        self.path_to_rig = ""
         self.root = ""
-        self.pathToTextures = ""
+        self.path_to_textures = ""
         self.normal_to_height_path = ""
         return self.execute(context)
 
@@ -147,24 +147,24 @@ class SetupPathsOperator(bpy.types.Operator):
                 bpy.context.scene.warframe_tools_props.shader_library_path = (
                     self.shader_library_path
                 )
-            if self.pathToTextures:
-                bpy.context.scene.warframe_tools_props.pathToTextures = self.pathToTextures
-            if self.pathToRig:
-                bpy.context.scene.warframe_tools_props.rig_path = self.pathToRig
-            if self.pathToShader:
-                bpy.context.scene.warframe_tools_props.pathToShader = self.pathToShader
+            if self.path_to_textures:
+                bpy.context.scene.warframe_tools_props.path_to_textures = self.path_to_textures
+            if self.path_to_rig:
+                bpy.context.scene.warframe_tools_props.rig_path = self.path_to_rig
+            if self.path_to_shader:
+                bpy.context.scene.warframe_tools_props.path_to_shader = self.path_to_shader
             if self.normal_to_height_path:
                 bpy.context.scene.warframe_tools_props.normal_to_height_path = (
                     self.normal_to_height_path
                 )
             if self.root:
                 bpy.context.scene.warframe_tools_props.root = self.root
-            if self.pathToTextures:
-                bpy.context.scene.warframe_tools_props.pathToTextures = self.pathToTextures
+            if self.path_to_textures:
+                bpy.context.scene.warframe_tools_props.path_to_textures = self.path_to_textures
             return bpy.ops.wm.run_setup("INVOKE_DEFAULT")
 
         step = self.steps[self.current_step]
-        step_id, label, step_type, filter_glob = step
+        step_id, _label, step_type, filter_glob = step
         current_value = getattr(self, step_id, "")
         props = context.scene.warframe_tools_props
 
@@ -207,7 +207,7 @@ class SetupPathsOperator(bpy.types.Operator):
     def draw(self, context):
         layout = self.layout
         for i, step in enumerate(self.steps):
-            step_id, label, step_type, _ = step
+            step_id, label, _step_type, _ = step
             row = layout.row()
             if i == self.current_step:
                 row.alert = True

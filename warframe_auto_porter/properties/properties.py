@@ -37,7 +37,7 @@ def set_uv_value(self, value):
         return
     val = obj.data.uv_layers[value].name
     if val in obj.data.uv_layers:
-        for i, uv_layer in enumerate(obj.data.uv_layers):
+        for _i, uv_layer in enumerate(obj.data.uv_layers):
             if uv_layer.name == val:
                 uv_layer.active = True
 
@@ -221,13 +221,13 @@ class WarframeAddonProperties(bpy.types.PropertyGroup):
         default=r"D:\tmp\Assets\Lotus\Objects\Duviri\Props\DUVxDominitiusThraxThrone.glb",
         subtype="FILE_PATH",
     )
-    pathToShader: StringProperty(
+    path_to_shader: StringProperty(
         name="Shader Path",
         description=r"Shader .blend path (e.g., D:\Download\PBRFillDeferred.blend)",
         default=r"E:\Download\PBRFillDeferred.blend",
         subtype="FILE_PATH",
     )
-    pathToTextures: StringProperty(
+    path_to_textures: StringProperty(
         name="Textures Path",
         description=r"Textures folder path (e.g., D:\UmbraArmorTextures)",
         default=r"E:\UmbraArmorTextures",

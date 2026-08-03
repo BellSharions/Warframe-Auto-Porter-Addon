@@ -241,7 +241,7 @@ class ExperimentalModeOperator(bpy.types.Operator):
                 obj,
                 new_material,
                 material_data,
-                props.pathToTextures,
+                props.path_to_textures,
                 model_path,
                 texture_locations,
                 shader_data,

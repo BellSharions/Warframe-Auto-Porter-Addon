@@ -46,7 +46,7 @@ class SetupPanelOperator(bpy.types.Panel):
         if props.mode == "APPEND":
             box.prop(props, "USE_PATHS")
             if not props.USE_PATHS:
-                box.prop(props, "pathToShader")
+                box.prop(props, "path_to_shader")
 
             if props.USE_PATHS:
                 layout.operator("wm.setup_paths", text="Run Setup")
@@ -163,7 +163,7 @@ class SetupPanelOperator(bpy.types.Panel):
                 box.prop(prefs, "cache_path_preference")
             box.prop(props, "USE_ROOT_LOCATION")
             if not props.USE_PATHS and not props.USE_ROOT_LOCATION:
-                box.prop(props, "pathToTextures")
+                box.prop(props, "path_to_textures")
             elif not props.USE_PATHS and props.USE_ROOT_LOCATION:
                 box.prop(prefs, "root_preference")
             box.prop(props, "EMPTY_IMAGES_BEFORE_SETUP")

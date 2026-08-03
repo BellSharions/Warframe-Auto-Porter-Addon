@@ -150,7 +150,7 @@ def set_geometry_node_parameters(mod, ng, parameters):
 
 
 def connect_geometry_node_parameters(obj, node_group_map, parameters, shader_data_filtered):
-    for param_name, param_value in (parameters | shader_data_filtered).items():
+    for param_name, _param_value in (parameters | shader_data_filtered).items():
         print(param_name)
         if param_name.lower() in node_group_map:
             ng = node_group_map[param_name.lower()]
@@ -163,7 +163,7 @@ def connect_textures_and_parameters(
     node_group,
     parameters,
     textures,
-    pathToTextures,
+    path_to_textures,
     texture_locations,
     labeled_reroutes,
     shader_data,
@@ -174,9 +174,9 @@ def connect_textures_and_parameters(
     if "final tweaks" in group_name_lower:
         return
 
-    if node_group.label.lower() in parameters.keys():
+    if node_group.label.lower() in parameters:
         full_key = None
-        for key in parameters.keys():
+        for key in parameters:
             if f"{node_group.label.lower()} =" in key:
                 full_key = key
                 print(full_key)
@@ -333,17 +333,17 @@ def resolve_texture_locations(textures, props):
             texture_locations[key] = str(Path(root_loc + value))
     elif not props.USE_ROOT_LOCATION:
         for key, value in textures.items():
-            if not str(Path(str(props.pathToTextures) + value.split("/")[-1])).endswith(
+            if not str(Path(str(props.path_to_textures) + value.split("/")[-1])).endswith(
                 props.texture_extension.split("*")[1]
             ):
                 texture_locations[key] = str(
                     Path(
-                        os.path.join(props.pathToTextures, value.split("/")[-1])
+                        os.path.join(props.path_to_textures, value.split("/")[-1])
                         + props.texture_extension.split("*")[1]
                     )
                 )
                 continue
-            texture_locations[key] = os.path.join(props.pathToTextures, value.split("/")[-1])
+            texture_locations[key] = os.path.join(props.path_to_textures, value.split("/")[-1])
     return texture_locations
 
 
@@ -351,7 +351,7 @@ def set_material_properties(
     obj,
     material,
     material_data,
-    pathToTextures,
+    path_to_textures,
     model_path,
     texture_locations,
     shader_data,
@@ -364,7 +364,7 @@ def set_material_properties(
     path = (
         model_path
         if bpy.context.scene.warframe_tools_props.USE_ROOT_LOCATION
-        else str(pathToTextures)
+        else str(path_to_textures)
     )
     if not path.endswith("/"):
         path += "/"
@@ -386,7 +386,7 @@ def set_material_properties(
                 result = path + result
             textures[key[3:]] = result
         elif ":" in key:
-            prefix, param_name = key.split(":", 1)
+            _prefix, param_name = key.split(":", 1)
             parameters[param_name.lower()] = value
         else:
             parameters[key.lower()] = value
@@ -440,7 +440,7 @@ def set_material_properties(
                 node,
                 parameters,
                 textures,
-                pathToTextures,
+                path_to_textures,
                 texture_locations,
                 labeled_reroutes,
                 shader_data,
