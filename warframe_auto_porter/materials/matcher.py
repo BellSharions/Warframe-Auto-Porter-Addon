@@ -72,6 +72,7 @@ def get_best_material_from_blend(blend_path, params, shader_name=None):
 
     theoretical_best = []
     parameter_combinations = []
+    or_combinations = []
     basic_mats = []
     tint_mask_mats = []
     default_mats = []
@@ -87,6 +88,12 @@ def get_best_material_from_blend(blend_path, params, shader_name=None):
                 params_in_name = [p.strip() for p in content.split("+")]
                 if all(param in valid_params for param in params_in_name):
                     parameter_combinations.append(mat)
+                    continue
+
+            elif "\\" in content:
+                params_in_name = [p.strip() for p in content.split("\\")]
+                if any(param in valid_params for param in params_in_name):
+                    or_combinations.append(mat)
                     continue
 
             elif content in valid_params:
@@ -106,6 +113,8 @@ def get_best_material_from_blend(blend_path, params, shader_name=None):
         return parameter_combinations[0]
     elif theoretical_best:
         return theoretical_best[0]
+    elif or_combinations:
+        return or_combinations[0]
     elif basic_mats:
         return basic_mats[0]
     elif tint_mask_mats:

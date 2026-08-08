@@ -39,12 +39,15 @@ fi
 
 echo "Creating zip archive: ${ARCHIVE_NAME}.zip"
 
-zip -r "${ARCHIVE_NAME}.zip" . \
-    -x "__pycache__/*" \
-    -x "warframe-porter.py.backup" \
-    -x "test_*.py" \
-    -x "pack_addon.sh" \
+cd ..
+zip -r "${ORIGINAL_DIR}/${ARCHIVE_NAME}.zip" warframe_auto_porter \
+    -x "*__pycache__*" \
+    -x "*/.venv/*" \
+    -x "*warframe-porter.py.backup" \
+    -x "*test_*.py" \
+    -x "*pack_addon.sh" \
     -x "*.zip"
+cd "$ORIGINAL_DIR"
 
 echo "Created ${ARCHIVE_NAME}.zip with version $VERSION"
 echo "Contents:"
