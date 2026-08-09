@@ -57,8 +57,10 @@ class ImportModelOperator(bpy.types.Operator):
             process_object(obj)
         if props.LEVEL_IMPORT and props.USE_AL:
             from ..utils.asset_library import link_asset_library_materials
+
             link_asset_library_materials(context.selected_objects)
             from ..materials.geonodes import setup_al_geonodes_for_objects
+
             setup_al_geonodes_for_objects(context.selected_objects, props)
         collections_dict = {}
 
@@ -80,8 +82,10 @@ class ExperimentalModeOperator(bpy.types.Operator):
 
         if props.USE_AL:
             from ..utils.asset_library import link_asset_library_materials
+
             link_asset_library_materials(context.selected_objects)
             from ..materials.geonodes import setup_al_geonodes_for_objects
+
             setup_al_geonodes_for_objects(context.selected_objects, props)
 
         for obj in context.selected_objects:
@@ -145,7 +149,9 @@ class ExperimentalModeOperator(bpy.types.Operator):
                 continue
 
             print(f"Found shader: {shader_blend_path}")
-            material_name = get_best_material_from_blend(shader_blend_path, material_data, shader_name)
+            material_name = get_best_material_from_blend(
+                shader_blend_path, material_data, shader_name
+            )
             if not material_name:
                 self.report({"ERROR"}, f"No suitable material found in {shader_blend_path}")
                 set_up_mats.append(obj.data.materials[0].name.split(".")[0])
@@ -180,9 +186,7 @@ class ExperimentalModeOperator(bpy.types.Operator):
             cleanup_textures(self, new_material, new_image_names)  # change
             gn_node_groups = []
             try:
-                with bpy.data.libraries.load(
-                    shader_blend_path, link=False
-                ) as (data_from, data_to):
+                with bpy.data.libraries.load(shader_blend_path, link=False) as (data_from, data_to):
                     gn_node_groups = [
                         name
                         for name in data_from.node_groups
@@ -195,10 +199,7 @@ class ExperimentalModeOperator(bpy.types.Operator):
                 if node_group_name not in bpy.data.node_groups:
                     try:
                         bpy.ops.wm.append(
-                            directory=os.path.join(
-                                shader_blend_path, "NodeTree"
-                            )
-                            + os.sep,
+                            directory=os.path.join(shader_blend_path, "NodeTree") + os.sep,
                             filename=node_group_name,
                             do_reuse_local_id=True,
                         )

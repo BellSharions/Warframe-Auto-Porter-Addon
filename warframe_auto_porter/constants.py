@@ -11,7 +11,7 @@ COLOR_SPACE_MAP = {
 EMISSION_FLAGS_FOR_BAKING = ["emission_mask", "multi_tint_and_mask", "emissive_mask"]
 shader_exceptions_parameters = ["Swizzle Vertex Channels"]
 
-texture_extension_list = [
+texture_extension_list_enum = [
     ("*.png", "PNG", "Use PNG textures"),
     ("*.tga", "TGA", "Use TGA textures"),
 ]

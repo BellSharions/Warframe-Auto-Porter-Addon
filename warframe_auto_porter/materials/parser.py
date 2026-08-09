@@ -53,11 +53,7 @@ def parse_material_text(text):
         value = parse_value(value)
 
         material_data[key] = value
-        if (
-            isinstance(value, str)
-            and not line.startswith("TX:")
-            and "shader" not in line.lower()
-        ):
+        if isinstance(value, str) and not line.startswith("TX:") and "shader" not in line.lower():
             material_data[line.strip()] = 1
             if line.strip().lower().endswith("= none"):
                 continue

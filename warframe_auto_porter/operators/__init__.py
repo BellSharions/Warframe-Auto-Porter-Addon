@@ -12,6 +12,7 @@ from .print import (
     RunAllOperationsOperator,
     SubDivisionOperator,
 )
+from .profile import ReloadProfileOperator
 from .rig import AppendRigOperator
 from .setup import RunSetupOperator, SetupPathsOperator
 from .shader import AppendMaterialOperator, SetupShaderOperator

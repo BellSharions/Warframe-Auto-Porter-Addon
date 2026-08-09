@@ -1,23 +1,35 @@
 import bpy
 from bpy.props import EnumProperty, StringProperty
 
-from ..constants import texture_extension_list
+from ..constants import texture_extension_list_enum
+
+
+def get_texture_extension_items(self, context):
+    return texture_extension_list_enum
 
 
 class WarframeAutoPorter(bpy.types.AddonPreferences):
     bl_idname = __package__.rpartition(".")[0]
 
-    root_preference: StringProperty(name="Extracted Root Folder Path", subtype="DIR_PATH")
-    rig_preference: StringProperty(name="Rig Blend Path", subtype="FILE_PATH")
+    root_preference: StringProperty(
+        name="Extracted Root Folder Path",
+        description=r"Path to the folder where Lotus, EE, DOS, SF and other folders are located. DO NOT CHOOSE LOTUS FOLDER (example, D:\tmp\Assets)", 
+        subtype="DIR_PATH"
+    )
+    rig_preference: StringProperty(
+        name="Rig Blend Path", 
+        description="Path to the rig blend file (example, D:\Downloads\WF_Rig.blend)", 
+        subtype="FILE_PATH"
+    )
     texture_extension_preference: EnumProperty(
         name="Texture Extension",
-        description="Choose the texture file extension",
-        items=texture_extension_list,
-        default="*.png",
+        description="Default extracted texture extension",
+        items=get_texture_extension_items,
+        default=0,
     )
     extractor_path_preference: StringProperty(
         name="Extractor CLI Path",
-        description=r"Path to the CLI Extractor to use.",
+        description=r"Path to the CLI Extractor to use for autoextraction of materials and textures.",
         subtype="FILE_PATH",
         default="",
     )
@@ -33,23 +45,24 @@ class WarframeAutoPorter(bpy.types.AddonPreferences):
         subtype="DIR_PATH",
         default="",
     )
+    profile_file: StringProperty(name="Profile File", subtype="FILE_PATH")
 
     def draw(self, context):
         layout = self.layout
         layout.label(text="Warning! Changing these in the panel will change the preferences!")
-        layout.label(
-            text="Path to the folder where Lotus, EE, DOS, SF and other folders are located."
-        )
-        layout.label(text=r"DO NOT CHOOSE LOTUS FOLDER (example, D:\tmp\Assets)")
+
         layout.prop(self, "root_preference")
-        layout.label(text=r"Path to the rig blend file (example, D:\Downloads\WF_Rig.blend)")
+
         layout.prop(self, "rig_preference")
-        layout.label(text="Default extracted texture extension.")
-        layout.prop(self, "texture_extension_preference")
-        layout.separator()
-        layout.label(text="Extractor CLI path (for auto-extraction of textures/materials)")
-        layout.prop(self, "extractor_path_preference")
-        layout.label(text="Warframe cache folder (e.g., D:\\Warframe\\Cache.Windows)")
+
         layout.prop(self, "cache_path_preference")
-        layout.label(text="Folder containing .blend shader files")
+
         layout.prop(self, "shader_library_path_preference")
+
+        layout.prop(self, "extractor_path_preference")
+
+        layout.prop(self, "texture_extension_preference")
+
+        row = layout.row()
+        row.prop(self, "profile_file")
+        row.operator("wm.reload_profile", text="", icon="FILE_REFRESH")

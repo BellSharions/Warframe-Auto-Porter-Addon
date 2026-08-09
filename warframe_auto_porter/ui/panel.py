@@ -19,8 +19,6 @@ class SetupPanelOperator(bpy.types.Panel):
         props = scene.warframe_tools_props
         prefs = context.preferences.addons[__package__.rpartition(".")[0]].preferences
         box = layout.box()
-        box.label(text="Configuration")
-        box.label(text="Select Mode:")
         box.prop(props, "mode")
         if props.mode == "IMPORT":
             box.prop(props, "USE_PATHS")

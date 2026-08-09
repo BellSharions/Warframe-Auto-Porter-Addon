@@ -106,9 +106,7 @@ def set_geometry_node_parameters(mod, ng, parameters):
         try:
             print(socket_name_lower)
             print(special_skips)
-            value, found_match, skipped = match_socket_value(
-                socket_name, parameters, special_skips
-            )
+            value, found_match, skipped = match_socket_value(socket_name, parameters, special_skips)
             if skipped:
                 continue
 
@@ -391,9 +389,7 @@ def set_material_properties(
         else:
             parameters[key.lower()] = value
 
-    texture_locations = resolve_texture_locations(
-        textures, bpy.context.scene.warframe_tools_props
-    )
+    texture_locations = resolve_texture_locations(textures, bpy.context.scene.warframe_tools_props)
 
     for trigger_value, key_to_remove in special_ignores.items():
         if trigger_value.lower() in parameters and key_to_remove.lower() in parameters:

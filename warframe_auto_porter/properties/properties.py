@@ -6,7 +6,11 @@ from bpy.props import (
     StringProperty,
 )
 
-from ..constants import texture_extension_list
+from ..constants import texture_extension_list_enum
+
+
+def get_texture_extension_items(self, context):
+    return texture_extension_list_enum
 
 
 def get_root_value(self):
@@ -60,14 +64,14 @@ def get_ext_value(self):
     val = bpy.context.preferences.addons[
         __package__.rpartition(".")[0]
     ].preferences.texture_extension_preference
-    index = next((i for i, (first, *_) in enumerate(texture_extension_list) if first == val), None)
+    index = next((i for i, (first, *_) in enumerate(texture_extension_list_enum) if first == val), 0)
     return index
 
 
 def set_ext_value(self, value):
     bpy.context.preferences.addons[
         __package__.rpartition(".")[0]
-    ].preferences.texture_extension_preference = texture_extension_list[value][0]
+    ].preferences.texture_extension_preference = texture_extension_list_enum[value][0]
 
 
 def get_extractor_path(self):
@@ -163,7 +167,7 @@ class WarframeAddonProperties(bpy.types.PropertyGroup):
     texture_extension: EnumProperty(
         name="Texture Extension",
         description="Choose the texture file extension",
-        items=texture_extension_list,
+        items=get_texture_extension_items,
         get=get_ext_value,
         set=set_ext_value,
     )

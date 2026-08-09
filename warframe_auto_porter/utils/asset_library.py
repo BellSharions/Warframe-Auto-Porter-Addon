@@ -3,10 +3,13 @@ from pathlib import Path
 
 import bpy
 
-from ..constants import AL_LIBRARY_NAME, AL_exceptions
+from .. import constants
+from ..constants import AL_exceptions
 
 
-def get_al_path(lib_name=AL_LIBRARY_NAME):
+def get_al_path(lib_name=None):
+    if lib_name is None:
+        lib_name = constants.AL_LIBRARY_NAME
     filepaths = bpy.context.preferences.filepaths
     lib = filepaths.asset_libraries.get(lib_name)
     if not lib or not lib.path:
@@ -38,7 +41,9 @@ def scan_al_blend_files(lib_path):
 def link_asset_library_materials(objects):
     lib_path = get_al_path()
     if not lib_path:
-        print(f"WARNING: Asset library '{AL_LIBRARY_NAME}' not found in Blender preferences")
+        print(
+            f"WARNING: Asset library '{constants.AL_LIBRARY_NAME}' not found in Blender preferences"
+        )
         return
 
     blend_files = scan_al_blend_files(lib_path)

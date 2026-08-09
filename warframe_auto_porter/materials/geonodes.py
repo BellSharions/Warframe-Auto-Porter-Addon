@@ -146,7 +146,9 @@ def _resolve_by_sockets(material, parameters, shader_library_path):
 
 
 def _loaded_gn_groups():
-    return [ng for ng in bpy.data.node_groups if ng.type == "GEOMETRY" and ng.name.startswith("Gn. ")]
+    return [
+        ng for ng in bpy.data.node_groups if ng.type == "GEOMETRY" and ng.name.startswith("Gn. ")
+    ]
 
 
 def _match_by_name(candidates, group_name):
@@ -197,7 +199,7 @@ def _find_shader_blend(material, group_name, shader_library_path):
 def _shader_name_from_group(group_name):
     if not group_name:
         return None
-    rest = group_name[len(GN_PREFIX):] if group_name.startswith(GN_PREFIX) else group_name
+    rest = group_name[len(GN_PREFIX) :] if group_name.startswith(GN_PREFIX) else group_name
     return rest.split()[0] if rest else None
 
 
@@ -206,5 +208,5 @@ def _shader_name_from_material(material):
         return None
     for node in material.node_tree.nodes:
         if node.type == "GROUP" and node.node_tree and node.node_tree.name.startswith("Sh. "):
-            return node.node_tree.name[len("Sh. "):].split()[0]
+            return node.node_tree.name[len("Sh. ") :].split()[0]
     return None

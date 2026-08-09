@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Warframe Auto Porter",
     "author": "Bell Sharions",
-    "version": (0, 50, 35),
+    "version": (0, 52, 15),
     "blender": (4, 2, 0),
     "location": "3D View > Tool Shelf (Right Panel) > Tool",
     "description": "Imports and configures Warframe models/materials",
@@ -110,6 +110,7 @@ from .operators import (
     ExperimentalModeOperator,
     ImportModelOperator,
     NormalToHeightOperator,
+    ReloadProfileOperator,
     RunAllOperationsOperator,
     RunSetupOperator,
     SetupPathsOperator,
@@ -119,6 +120,7 @@ from .operators import (
     setup_bake,
 )
 from .preferences import WarframeAutoPorter
+from .profiles import load_profile, reset_constants
 from .properties import BakeSourceItem, WarframeAddonProperties
 from .ui import SetupPanelOperator
 from .utils import (
@@ -153,6 +155,7 @@ classes = (
     WarframeAddonProperties,
     BakeTexturesOperator,
     CreateBakedMaterialOperator,
+    ReloadProfileOperator,
 )
 
 
@@ -160,6 +163,13 @@ def register():
     for cls in classes:
         bpy.utils.register_class(cls)
     bpy.types.Scene.warframe_tools_props = PointerProperty(type=WarframeAddonProperties)
+    reset_constants()
+    try:
+        prefs = bpy.context.preferences.addons[__package__].preferences
+        if prefs.profile_file:
+            load_profile(prefs.profile_file)
+    except Exception as e:
+        print(f"WARNING: failed to load profile: {e}")
     bpy.context.preferences.use_preferences_save = True
 
 
