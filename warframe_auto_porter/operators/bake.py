@@ -172,7 +172,8 @@ class CreateBakedMaterialOperator(bpy.types.Operator):
         new_mat_name = orig_name + "_Baked"
 
         new_material = bpy.data.materials.new(new_mat_name)
-        new_material.use_nodes = True
+        if bpy.app.version < (5, 0, 0):
+            new_material.use_nodes = True
         node_tree = new_material.node_tree
 
         for node in node_tree.nodes:

@@ -11,9 +11,10 @@
     "Alpha": "Non-Color"
   },
   "EMISSION_FLAGS_FOR_BAKING": ["emission_mask", "multi_tint_and_mask", "emissive_mask"],
+  "FALLBACK_EXCLUDED_SHADERS": ["meshdecaldbuffer"],
   "extractor_commands": {
-    "Texture": "{0} --extract-textures --texture-format {2} --cache-dir \"{1}\" --internal-path \"{3}\" --output-path \"{4}\"",
-    "Material": "{0} --extract-materials --cache-dir \"{1}\" --internal-path \"{2}\" --output-path \"{3}\""
+    "Texture": "\"{0}\" --extract-textures --texture-format {2} --cache-dir \"{1}\" --internal-path \"{3}\" --output-path \"{4}\"",
+    "Material": "\"{0}\" --extract-materials --cache-dir \"{1}\" --internal-path \"{2}\" --output-path \"{3}\""
   },
   "shader_exceptions_parameters": ["Swizzle Vertex Channels"],
   "special_aliases": {
@@ -97,7 +98,12 @@
     "Fix Tangent": 1,
     "SkinToneMult": 1,
     "SpecularMap sRGB": 1,
-    "EffectsIntensity XYZ": [1, 1, 1]
+    "EffectsIntensity XYZ": [1, 1, 1],
+    "VERTEX_ALPHA_TINT_STACK MANUAL": 0,
+    "FogColor W": 1,
+    "FogParams W": 1,
+    "DistanceOffset": 12,
+    "CausticsBoost": 2
   },
   "special_skips": {
     "cb0": "cb0",

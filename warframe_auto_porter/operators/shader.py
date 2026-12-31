@@ -1,12 +1,11 @@
-import os
-
 import bpy
 
 from ..materials.matcher import get_shader_items
 from ..materials.parser import parse_material_file
 from ..materials.processor import set_material_properties
+from ..utils.extraction import clear_extraction_failures
+from ..utils.library_append import instantiate_material, load_gn_groups, load_material_templates
 from ..utils.path_utils import find_internal_path
-from ..utils.texture_cleanup import cleanup_textures
 
 
 class AppendMaterialOperator(bpy.types.Operator):
@@ -26,9 +25,11 @@ class AppendMaterialOperator(bpy.types.Operator):
         if not self.material_name:
             return {"CANCELLED"}
 
+        blend_path = context.scene.warframe_tools_props.path_to_shader
         try:
+            targets = []
             for obj in context.selected_objects:
-                original_base_name = None
+                base_name = None
                 if (
                     obj
                     and obj.data
@@ -36,91 +37,20 @@ class AppendMaterialOperator(bpy.types.Operator):
                     and obj.data.materials
                     and obj.data.materials[0]
                 ):
-                    original_base_name = obj.data.materials[0].name.split(".")[0]
+                    base_name = obj.data.materials[0].name.split(".")[0]
+                targets.append((obj, base_name))
 
-                before = set(bpy.data.materials.keys())
+            if not targets:
+                return {"CANCELLED"}
 
-                before_images = set(bpy.data.images.keys())
-                print(
-                    os.path.join(context.scene.warframe_tools_props.path_to_shader, "Material")
-                    + os.sep
-                )
-                print(self.material_name)
-                bpy.ops.wm.append(
-                    directory=os.path.join(
-                        context.scene.warframe_tools_props.path_to_shader, "Material"
-                    )
-                    + os.sep,
-                    filename=self.material_name,
-                    do_reuse_local_id=False,
-                )
-                after = set(bpy.data.materials.keys())
-                new_material_names = after - before
-
-                if not new_material_names:
-                    self.report({"ERROR"}, "Failed to append material")
+            for obj, base_name in targets:
+                loaded = load_material_templates(blend_path, [self.material_name], self.report)
+                material = loaded.get(self.material_name)
+                if material is None:
                     return {"CANCELLED"}
-
-                new_material = bpy.data.materials[next(iter(new_material_names))]
+                load_gn_groups(blend_path, self.report)
+                instantiate_material(material, base_name, obj, copy=False)
                 self.report({"INFO"}, f"Appended material: {self.material_name}")
-
-                after_images = set(bpy.data.images.keys())
-                new_image_names = after_images - before_images
-
-                cleanup_textures(self, new_material, new_image_names)
-                gn_node_groups = []
-                try:
-                    with bpy.data.libraries.load(
-                        context.scene.warframe_tools_props.path_to_shader, link=False
-                    ) as (data_from, _data_to):
-                        gn_node_groups = [
-                            name for name in data_from.node_groups if name.startswith("Gn")
-                        ]
-                except Exception as e:
-                    self.report({"WARNING"}, f"Could not read node groups: {e!s}")
-
-                for node_group_name in gn_node_groups:
-                    if node_group_name not in bpy.data.node_groups:
-                        try:
-                            bpy.ops.wm.append(
-                                directory=os.path.join(
-                                    context.scene.warframe_tools_props.path_to_shader, "NodeTree"
-                                )
-                                + os.sep,
-                                filename=node_group_name,
-                                do_reuse_local_id=True,
-                            )
-                            self.report({"INFO"}, f"Appended node group: {node_group_name}")
-                        except Exception as e:
-                            self.report(
-                                {"WARNING"}, f"Failed to append node group {node_group_name}: {e!s}"
-                            )
-
-                if original_base_name:
-                    old_materials = [
-                        mat
-                        for mat in bpy.data.materials
-                        if mat.name.startswith(original_base_name + ".")
-                        or mat.name == original_base_name
-                    ]
-
-                    for old_mat in old_materials:
-                        old_mat.user_remap(new_material)
-
-                    for old_mat in old_materials:
-                        if old_mat.users == 0 and old_mat != new_material:
-                            bpy.data.materials.remove(old_mat)
-
-                    new_material.name = original_base_name
-                else:
-                    if obj and obj.data:
-                        new_name = f"{obj.data.name}_Material"
-                        new_material.name = new_name
-
-                        if not obj.data.materials:
-                            obj.data.materials.append(new_material)
-                        else:
-                            obj.data.materials[0] = new_material
 
         except Exception as e:
             self.report({"ERROR"}, str(e))
@@ -150,6 +80,7 @@ class SetupShaderOperator(bpy.types.Operator):
             self.report({"ERROR"}, "No active material selected")
             return {"CANCELLED"}
 
+        clear_extraction_failures()
         texture_locations = {}
         material_data, shader_data, hierarchy_data = parse_material_file(props.material_file_path)
         model_path = find_internal_path(props.material_file_path)

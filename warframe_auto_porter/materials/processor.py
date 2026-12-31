@@ -4,17 +4,18 @@ from pathlib import Path
 
 import bpy
 
-from ..constants import special_ignores, special_skips, special_skips_mat
+from ..constants import special_ignores, special_reset_rules, special_skips, special_skips_mat
 from ..utils.extraction import extract_texture_with_cli
 from ..utils.helpers import containstexture
 from ..utils.path_utils import find_internal_texture_path
-from ..utils.socket_utils import reset_default, set_default
+from ..utils.socket_utils import reset_default, set_default, set_modifier_input
+
+VALID_SOCKET_TYPES = {"BOOLEAN", "INT", "COLOR", "VECTOR", "VALUE", "RGBA"}
 
 
 def find_or_create_nodifier(obj, ng):
     for mod in obj.modifiers:
         if mod.type == "NODES" and mod.node_group == ng:
-            print(f"Using existing geometry node modifier: {ng.name}")
             return mod
     mod = obj.modifiers.new(name=ng.name, type="NODES")
     mod.node_group = ng
@@ -65,7 +66,7 @@ def match_socket_value(socket_name, parameters, skip_names=None):
         value = parameters[socket_name_lower]
         found_match = True
 
-    if not found_match:
+    if not found_match and socket_name not in special_reset_rules:
         if socket_name_lower.endswith("= none") or "=" in socket_name_lower:
             lookup_name = socket_name_lower
         else:
@@ -100,15 +101,16 @@ def set_geometry_node_parameters(mod, ng, parameters):
         if item.item_type != "SOCKET" or item.in_out != "INPUT":
             continue
         socket_name = item.name
-        socket_name_lower = socket_name.lower()
         socket_type = item.bl_socket_idname
 
         try:
-            print(socket_name_lower)
-            print(special_skips)
             value, found_match, skipped = match_socket_value(socket_name, parameters, special_skips)
             if skipped:
                 continue
+
+            if not found_match and should_reset and socket_name in special_reset_rules:
+                value = special_reset_rules[socket_name]
+                found_match = True
 
             if found_match:
                 if socket_type == "NodeSocketBool":
@@ -131,25 +133,27 @@ def set_geometry_node_parameters(mod, ng, parameters):
                         value = (0.5, 0.5, 0.5, 1.0)
                 if value is None:
                     continue
-                mod[item.identifier] = value
-                print(f"Setting geometry node parameter: {socket_name} = {value}")
+                set_modifier_input(mod, item.identifier, value)
             elif should_reset:
                 if socket_type == "NodeSocketBool":
-                    mod[item.identifier] = False
-                elif socket_type in ("NodeSocketInt", "NodeSocketFloat"):
-                    mod[item.identifier] = 0
+                    set_modifier_input(mod, item.identifier, False)
+                elif socket_type == "NodeSocketInt":
+                    set_modifier_input(mod, item.identifier, 0)
+                elif socket_type == "NodeSocketFloat":
+                    set_modifier_input(mod, item.identifier, 0.0)
                 elif socket_type == "NodeSocketVector":
-                    mod[item.identifier] = (0.5, 0.5, 0.5)
+                    set_modifier_input(mod, item.identifier, (0.0, 0.0, 0.0))
                 elif socket_type == "NodeSocketColor":
-                    mod[item.identifier] = (0.5, 0.5, 0.5, 1.0)
+                    set_modifier_input(mod, item.identifier, (0.5, 0.5, 0.5, 1.0))
 
         except Exception as e:
             print(f"Exception processing geometry node {socket_name}: {e!s}")
 
 
 def connect_geometry_node_parameters(obj, node_group_map, parameters, shader_data_filtered):
-    for param_name, _param_value in (parameters | shader_data_filtered).items():
-        print(param_name)
+    for param_name, param_value in (parameters | shader_data_filtered).items():
+        if param_value == 0:
+            continue
         if param_name.lower() in node_group_map:
             ng = node_group_map[param_name.lower()]
             mod = find_or_create_nodifier(obj, ng)
@@ -177,7 +181,6 @@ def connect_textures_and_parameters(
         for key in parameters:
             if f"{node_group.label.lower()} =" in key:
                 full_key = key
-                print(full_key)
                 break
 
         if full_key:
@@ -190,71 +193,70 @@ def connect_textures_and_parameters(
     if "vertex shader" in group_name_lower:
         for input_socket in node_group.inputs:
             if input_socket.name.lower() in shader_data:
-                print(f"Setting Vertex Shader Value: {input_socket} to True")
                 set_default(input_socket, True)
             else:
-                print(f"Setting Vertex Shader Value: {input_socket} to False")
                 set_default(input_socket, False)
 
         return
 
+    props = bpy.context.scene.warframe_tools_props
+    empty_images_before_setup = props.EMPTY_IMAGES_BEFORE_SETUP
+    replace_images = props.REPLACE_IMAGES
+    should_reset = props.RESET_PARAMETERS
+
+    link_by_socket = {}
+    for link in material.node_tree.links:
+        link_by_socket.setdefault(link.to_socket.as_pointer(), link)
+
     for input_socket in node_group.inputs:
-        if input_socket.links:
-            current = input_socket.links[0].from_node
+        socket_name = input_socket.name
+        if input_socket.is_linked:
+            incoming = link_by_socket.get(input_socket.as_pointer())
+            current = (
+                incoming.from_node if incoming is not None else input_socket.links[0].from_node
+            )
             while True:
                 if current.name.startswith("Reroute") and (
                     hasattr(current, "inputs") or current.inputs[0] is None
                 ):
                     current = current.inputs[0]
                 if current.name.startswith("Input") and (
-                    hasattr(current, "links") or current.links[0] is None
+                    isinstance(current, bpy.types.NodeSocket) or current.links[0] is None
                 ):
-                    current = current.links[0].from_node
+                    incoming = link_by_socket.get(current.as_pointer())
+                    current = (
+                        incoming.from_node if incoming is not None else current.links[0].from_node
+                    )
                 else:
                     break
             if hasattr(current, "image"):
-                if bpy.context.scene.warframe_tools_props.EMPTY_IMAGES_BEFORE_SETUP:
+                if empty_images_before_setup:
                     current.image = None
                 selected_list = texture_locations
                 for tex_name, filename in selected_list.items():
                     if isinstance(filename, int):
                         continue
-                    preextfilename = filename
-                    if not filename.endswith(
-                        bpy.context.scene.warframe_tools_props.texture_extension.split("*")[1]
-                    ):
-                        filename = (
-                            filename.split(".")[0]
-                            + bpy.context.scene.warframe_tools_props.texture_extension.split("*")[1]
-                        )
-
-                    if any(
-                        containstexture(tex_name, input_socket.name) for link in input_socket.links
-                    ):
-                        try:
-                            img = load_texture_image(filename, input_socket.name, preextfilename)
-                            if img is None:
-                                continue
-                            print(current.image)
-                            if (current.image is None) or (
-                                bpy.context.scene.warframe_tools_props.REPLACE_IMAGES
-                                and current.image.name not in img.name
-                            ):
-                                current.image = img
-                                img.alpha_mode = "CHANNEL_PACKED"
-                                print(
-                                    f"Connected texture: {filename} to {input_socket.name} in {node_group.name}"
-                                )
-                            break
-                        except Exception as e:
-                            print(f"Texture error: {e!s}")
+                    if not containstexture(tex_name, socket_name):
+                        continue
+                    try:
+                        img = load_texture_image(filename, socket_name)
+                        if img is None:
+                            continue
+                        if (current.image is None) or (
+                            replace_images and current.image.name not in img.name
+                        ):
+                            current.image = img
+                            img.alpha_mode = "CHANNEL_PACKED"
+                            print(
+                                f"Connected texture: {img.filepath} to {socket_name} in {node_group.name}"
+                            )
+                        break
+                    except Exception as e:
+                        print(f"Texture error: {e!s}")
 
                 continue
-        VALID_SOCKET_TYPES = {"BOOLEAN", "INT", "COLOR", "VECTOR", "VALUE", "RGBA"}
-
-        input_name = input_socket.name
+        input_name = socket_name
         input_type = input_socket.type
-        should_reset = bpy.context.scene.warframe_tools_props.RESET_PARAMETERS
         if input_type not in VALID_SOCKET_TYPES:
             if should_reset:
                 reset_default(input_socket)
@@ -267,7 +269,6 @@ def connect_textures_and_parameters(
                 continue
 
             if found_match:
-                print(f"Setting instance parameter: {input_name} = {value}")
                 set_default(input_socket, value)
             elif should_reset:
                 reset_default(input_socket)
@@ -278,9 +279,13 @@ def connect_textures_and_parameters(
                 reset_default(input_socket)
 
 
-def load_texture_image(filename, socket_name="", internal_path=None):
+def load_texture_image(filename, socket_name=""):
+    props = bpy.context.scene.warframe_tools_props
+    internal_path = filename
+    path = Path(filename)
+    if path.suffix.lower() in {"", ".png", ".tga"}:
+        filename = str(path.with_suffix(props.texture_extension.removeprefix("*")))
     if not os.path.exists(filename):
-        props = bpy.context.scene.warframe_tools_props
         if not props.USE_EXTRACTOR:
             print(f"Could not load texture: {filename}")
             return None
@@ -289,8 +294,9 @@ def load_texture_image(filename, socket_name="", internal_path=None):
             props.extractor_path,
             props.cache_path,
             texture_format,
-            find_internal_texture_path(internal_path if internal_path is not None else filename),
+            find_internal_texture_path(internal_path),
             props.root,
+            expected_file=filename,
         )
         if not success:
             print(f"Could not extract texture: {filename}")
@@ -329,20 +335,45 @@ def resolve_texture_locations(textures, props):
                     texture_locations[key + " " + str(idx)] = str(Path(root_loc + value + file))
                 continue
             texture_locations[key] = str(Path(root_loc + value))
-    elif not props.USE_ROOT_LOCATION:
+    else:
         for key, value in textures.items():
-            if not str(Path(str(props.path_to_textures) + value.split("/")[-1])).endswith(
-                props.texture_extension.split("*")[1]
-            ):
-                texture_locations[key] = str(
-                    Path(
-                        os.path.join(props.path_to_textures, value.split("/")[-1])
-                        + props.texture_extension.split("*")[1]
-                    )
-                )
-                continue
-            texture_locations[key] = os.path.join(props.path_to_textures, value.split("/")[-1])
+            name = value.replace("\\", "/").rsplit("/", 1)[-1]
+            texture_locations[key] = str(Path(props.path_to_textures) / name)
     return texture_locations
+
+
+def setup_geometry_nodes(objects, material_data, shader_data):
+    parameters = {
+        key.split(":", 1)[-1].lower(): value
+        for key, value in material_data.items()
+        if not key.startswith("TX:")
+    }
+    for trigger_value, key_to_remove in special_ignores.items():
+        if trigger_value.lower() in parameters and key_to_remove.lower() in parameters:
+            del parameters[key_to_remove.lower()]
+
+    node_groups_for_gn = [
+        ng for ng in bpy.data.node_groups if ng.type == "GEOMETRY" and ng.name.startswith("Gn. ")
+    ]
+
+    shader_data_filtered = {}
+    for shader_path in shader_data:
+        path_parts = shader_path.split("/")
+        if len(path_parts) >= 2:
+            main_shader_name = path_parts[-2]
+            shader_data_filtered[main_shader_name] = shader_data[shader_path]
+    shader_names = {name.lower() for name in shader_data_filtered}
+    node_group_map = {}
+    for ng in node_groups_for_gn:
+        words = ng.name[4:].split()
+        key = words[0].lower()
+        if len(words) > 1 and key in shader_names and words[1] != "VS":
+            key = re.sub(r"\.\d{3}$", "", words[1]).lower()
+        node_group_map[key] = ng
+
+    for target in objects:
+        connect_geometry_node_parameters(target, node_group_map, parameters, shader_data_filtered)
+    return parameters
 
 
 def set_material_properties(
@@ -354,8 +385,8 @@ def set_material_properties(
     texture_locations,
     shader_data,
     hierarchy_data,
+    gn_objects=None,
 ):
-    parameters = {}
     textures = {}
     labeled_reroutes = []
     texture_locations = texture_locations
@@ -380,20 +411,8 @@ def set_material_properties(
                 and not setone
             ):
                 result = path + result
-            if not bpy.context.scene.warframe_tools_props.USE_ROOT_LOCATION:
-                result = path + result
             textures[key[3:]] = result
-        elif ":" in key:
-            _prefix, param_name = key.split(":", 1)
-            parameters[param_name.lower()] = value
-        else:
-            parameters[key.lower()] = value
-
     texture_locations = resolve_texture_locations(textures, bpy.context.scene.warframe_tools_props)
-
-    for trigger_value, key_to_remove in special_ignores.items():
-        if trigger_value.lower() in parameters and key_to_remove.lower() in parameters:
-            del parameters[key_to_remove.lower()]
 
     if material.node_tree is None:
         print(f"Warning: Material '{material.name}' has no node tree, skipping")
@@ -409,26 +428,7 @@ def set_material_properties(
                 labeled_reroutes.append(node.label)
         if node.type == "GROUP" and node.node_tree:
             node_groups.append(node)
-    node_groups_for_gn = [
-        ng for ng in bpy.data.node_groups if ng.type == "GEOMETRY" and ng.name.startswith("Gn. ")
-    ]
-
-    print(node_groups_for_gn)
-    node_group_map = {}
-    for ng in node_groups_for_gn:
-        base_name = ng.name[4:].split(maxsplit=1)[0]
-        node_group_map[base_name.lower()] = ng
-    print(node_group_map)
-    print(shader_data)
-    shader_data_filtered = {}
-    for shader_path in shader_data:
-        path_parts = shader_path.split("/")
-        if len(path_parts) >= 2:
-            main_shader_name = path_parts[-2]
-            shader_data_filtered[main_shader_name] = shader_data[shader_path]
-
-    connect_geometry_node_parameters(obj, node_group_map, parameters, shader_data_filtered)
-    print(parameters)
+    parameters = setup_geometry_nodes(gn_objects or [obj], material_data, shader_data)
     for node in node_groups:
         if node.type != "GEOMETRY":
             connect_textures_and_parameters(

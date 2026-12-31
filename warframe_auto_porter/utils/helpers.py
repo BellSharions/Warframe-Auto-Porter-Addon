@@ -1,4 +1,5 @@
 import re
+from functools import lru_cache
 
 from ..constants import COLOR_SPACE_MAP
 
@@ -33,10 +34,16 @@ def contains(str1, str2):
     return str1.lower() in str2.lower()
 
 
+@lru_cache(maxsize=8192)
+def _word_pattern(needle):
+    return re.compile(r"\b" + re.escape(needle) + r"\b")
+
+
 def containstexture(str1, str2):
     if not isinstance(str1, str) or not isinstance(str2, str):
         return True
-    if "=" in str1.lower() or "=" in str2.lower():
-        return str1.lower() == str2.lower()
-    pattern = re.compile(r"\b" + re.escape(str1.lower()) + r"\b")
-    return bool(pattern.search(str2.lower()))
+    lowered1 = str1.lower()
+    lowered2 = str2.lower()
+    if "=" in lowered1 or "=" in lowered2:
+        return lowered1 == lowered2
+    return bool(_word_pattern(lowered1).search(lowered2))

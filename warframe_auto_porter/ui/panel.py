@@ -3,9 +3,9 @@ import bpy
 from ..utils.asset_library import is_al_configured
 
 
-class SetupPanelOperator(bpy.types.Panel):
+class VIEW3D_PT_warframe_setup(bpy.types.Panel):
     bl_label = "Warframe Model Setup"
-    bl_idname = "SetupPanelOperator"
+    bl_idname = "VIEW3D_PT_warframe_setup"
     bl_description = "Panel for setting up warframe models"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"

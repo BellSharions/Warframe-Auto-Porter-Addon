@@ -64,7 +64,9 @@ def get_ext_value(self):
     val = bpy.context.preferences.addons[
         __package__.rpartition(".")[0]
     ].preferences.texture_extension_preference
-    index = next((i for i, (first, *_) in enumerate(texture_extension_list_enum) if first == val), 0)
+    index = next(
+        (i for i, (first, *_) in enumerate(texture_extension_list_enum) if first == val), 0
+    )
     return index
 
 

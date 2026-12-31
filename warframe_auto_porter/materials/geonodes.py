@@ -1,8 +1,10 @@
+import os
 import re
 
 import bpy
 
 from ..utils.helpers import containstexture
+from ..utils.socket_utils import set_modifier_input
 from .matcher import find_shader_material
 from .parser import parse_value
 from .processor import (
@@ -15,6 +17,25 @@ from .processor import (
 
 GN_PREFIX = "Gn. "
 
+_TEXT_NAME_CACHE = {}
+
+
+def _blend_mtime(blend_path):
+    try:
+        return os.path.getmtime(bpy.path.abspath(blend_path))
+    except OSError:
+        return None
+
+
+def _cached_text_names(blend_path):
+    cached = _TEXT_NAME_CACHE.get(blend_path)
+    if cached is None:
+        return None
+    mtime, names = cached
+    if mtime != _blend_mtime(blend_path):
+        return None
+    return names
+
 
 def get_geonode_text(material):
     if material.library is None:
@@ -23,10 +44,26 @@ def get_geonode_text(material):
     existing = bpy.data.texts.get(material.name)
     if existing and existing.library and existing.library.filepath == blend_path:
         return existing.as_string()
-    with bpy.data.libraries.load(blend_path, link=True, assets_only=False) as (data_from, data_to):
-        if material.name not in data_from.texts:
-            return None
-        data_to.texts = [material.name]
+
+    names = _cached_text_names(blend_path)
+    if names is None:
+        with bpy.data.libraries.load(blend_path, link=True, assets_only=False) as (
+            data_from,
+            data_to,
+        ):
+            names = frozenset(data_from.texts)
+            if material.name in names:
+                data_to.texts = [material.name]
+        _TEXT_NAME_CACHE[blend_path] = (_blend_mtime(blend_path), names)
+    elif material.name in names:
+        with bpy.data.libraries.load(blend_path, link=True, assets_only=False) as (
+            _data_from,
+            data_to,
+        ):
+            data_to.texts = [material.name]
+
+    if material.name not in names:
+        return None
     text = bpy.data.texts.get(material.name)
     return text.as_string() if text else None
 
@@ -40,7 +77,7 @@ def parse_geonode_text(text):
         if not line:
             continue
         if line.startswith("Gn. "):
-            group_name = line[4:].strip()
+            group_name = line
         elif line.startswith("FX = ") or line.startswith("PIGMENT = "):
             value = line.split("=", 1)[1].strip()
             if value and value != "NONE":
@@ -98,7 +135,7 @@ def set_geometry_node_textures(mod, ng, textures, props):
             img = load_texture_image(filename, item.name)
             if img is None:
                 continue
-            mod[item.identifier] = img
+            set_modifier_input(mod, item.identifier, img)
             print(f"Setting geometry node texture: {item.name} = {filename}")
             break
 

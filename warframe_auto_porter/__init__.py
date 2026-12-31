@@ -1,8 +1,8 @@
 bl_info = {
     "name": "Warframe Auto Porter",
     "author": "Bell Sharions",
-    "version": (0, 52, 15),
-    "blender": (4, 2, 0),
+    "version": (0, 53, 1),
+    "blender": (4, 1, 0),
     "location": "3D View > Tool Shelf (Right Panel) > Tool",
     "description": "Imports and configures Warframe models/materials",
     "category": "Import",
@@ -122,7 +122,7 @@ from .operators import (
 from .preferences import WarframeAutoPorter
 from .profiles import load_profile, reset_constants
 from .properties import BakeSourceItem, WarframeAddonProperties
-from .ui import SetupPanelOperator
+from .ui import VIEW3D_PT_warframe_setup
 from .utils import (
     cleanup_textures,
     contains,
@@ -140,7 +140,7 @@ from .utils import (
 
 classes = (
     WarframeAutoPorter,
-    SetupPanelOperator,
+    VIEW3D_PT_warframe_setup,
     RunSetupOperator,
     SetupShaderOperator,
     ImportModelOperator,

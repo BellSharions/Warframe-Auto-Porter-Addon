@@ -3,23 +3,56 @@ import re
 
 import bpy
 
+from ..constants import FALLBACK_EXCLUDED_SHADERS
+
+
+def _shader_file_index(shader_library_path):
+    files = sorted(f for f in os.listdir(shader_library_path) if f.endswith(".blend"))
+    exact = {}
+    segments = {}
+    for f in files:
+        stem = f[: -len(".blend")]
+        exact.setdefault(stem.lower(), f)
+        for segment in stem.split("+"):
+            segments.setdefault(segment.strip().lower(), f)
+    return files, exact, segments
+
+
+def _usable(name, index):
+    return index == 0 or name.lower() not in FALLBACK_EXCLUDED_SHADERS
+
+
+def resolve_shader_blend(shader_names, shader_library_path):
+    if isinstance(shader_names, str):
+        shader_names = [shader_names]
+    names = [n for n in shader_names if n]
+    if not names:
+        return None, None, "No shader name found"
+
+    files, exact, segments = _shader_file_index(shader_library_path)
+
+    for lookup in (exact, segments):
+        for index, name in enumerate(names):
+            if not _usable(name, index):
+                continue
+            found = lookup.get(name.lower())
+            if found:
+                return os.path.join(shader_library_path, found), name, None
+
+    for index, name in enumerate(names):
+        if not _usable(name, index):
+            continue
+        lowered = name.lower()
+        for f in files:
+            if lowered in f.lower():
+                return os.path.join(shader_library_path, f), name, None
+
+    return None, None, f"No shader file found for {names[0]}"
+
 
 def find_shader_material(shader_name, shader_library_path):
-    shader_files = {}
-    for f in os.listdir(shader_library_path):
-        if f.endswith(".blend"):
-            shader_files[f.lower()] = f
-
-    target_file = f"{shader_name}.blend"
-    if target_file in shader_files:
-        original_filename = shader_files[target_file.lower()]
-        return os.path.join(shader_library_path, original_filename), None
-
-    for original_filename in shader_files.values():
-        if shader_name.lower() in original_filename.lower():
-            return os.path.join(shader_library_path, original_filename), None
-
-    return None, f"No shader file found for {shader_name}"
+    blend_path, _resolved, error = resolve_shader_blend(shader_name, shader_library_path)
+    return blend_path, error
 
 
 def _should_exclude_material(mat_name):
@@ -27,6 +60,23 @@ def _should_exclude_material(mat_name):
     if re.search(r"\bstroke\b", mat_lower):
         return True
     return bool(re.search(r"\bdev\b", mat_lower))
+
+
+_BLEND_MATERIAL_CACHE = {}
+
+
+def _blend_materials(blend_path):
+    mtime = os.path.getmtime(blend_path)
+    entry = _BLEND_MATERIAL_CACHE.get(blend_path)
+    if entry is not None and entry[0] == mtime:
+        return entry[1]
+    names = []
+    with bpy.data.libraries.load(blend_path, link=False) as (data_from, _):
+        for mat_name in data_from.materials:
+            if not _should_exclude_material(mat_name):
+                names.append(mat_name)
+    _BLEND_MATERIAL_CACHE[blend_path] = (mtime, names)
+    return names
 
 
 def _filter_by_shader_bracket(materials, shader_name):
@@ -54,11 +104,7 @@ def _filter_by_shader_bracket(materials, shader_name):
 
 
 def get_best_material_from_blend(blend_path, params, shader_name=None):
-    materials = []
-    with bpy.data.libraries.load(blend_path, link=False) as (data_from, _data_to):
-        for mat_name in data_from.materials:
-            if not _should_exclude_material(mat_name):
-                materials.append(mat_name)
+    materials = list(_blend_materials(blend_path))
 
     if shader_name is not None:
         materials = _filter_by_shader_bracket(materials, shader_name)

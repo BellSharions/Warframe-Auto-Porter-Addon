@@ -92,6 +92,11 @@ special_reset_rules = {
     "SkinToneMult": 1,
     "SpecularMap sRGB": 1,
     "EffectsIntensity XYZ": (1, 1, 1),
+    "VERTEX_ALPHA_TINT_STACK MANUAL": 0,
+    "FogColor W": 1,
+    "FogParams W": 1,
+    "DistanceOffset": 12,
+    "CausticsBoost": 2,
 }
 
 special_aliases = {
@@ -115,10 +120,12 @@ special_skips_mat = {
 
 texture_ignores = ["BaseMaterialMetal"]
 
+FALLBACK_EXCLUDED_SHADERS = {"meshdecaldbuffer"}
+
 AL_LIBRARY_NAME = "Warframe AL"
 AL_exceptions = {"backdrop"}
 
 extractor_commands = {
-    "Texture": '{0} --extract-textures --texture-format {2} --cache-dir "{1}" --internal-path "{3}" --output-path "{4}"',
-    "Material": '{0} --extract-materials --cache-dir "{1}" --internal-path "{2}" --output-path "{3}"',
+    "Texture": '"{0}" --extract-textures --texture-format {2} --cache-dir "{1}" --internal-path "{3}" --output-path "{4}"',
+    "Material": '"{0}" --extract-materials --cache-dir "{1}" --internal-path "{2}" --output-path "{3}"',
 }

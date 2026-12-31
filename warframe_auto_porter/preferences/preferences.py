@@ -13,13 +13,13 @@ class WarframeAutoPorter(bpy.types.AddonPreferences):
 
     root_preference: StringProperty(
         name="Extracted Root Folder Path",
-        description=r"Path to the folder where Lotus, EE, DOS, SF and other folders are located. DO NOT CHOOSE LOTUS FOLDER (example, D:\tmp\Assets)", 
-        subtype="DIR_PATH"
+        description=r"Path to the folder where Lotus, EE, DOS, SF and other folders are located. DO NOT CHOOSE LOTUS FOLDER (example, D:\tmp\Assets)",
+        subtype="DIR_PATH",
     )
     rig_preference: StringProperty(
-        name="Rig Blend Path", 
-        description="Path to the rig blend file (example, D:\Downloads\WF_Rig.blend)", 
-        subtype="FILE_PATH"
+        name="Rig Blend Path",
+        description=r"Path to the rig blend file (example, D:\Downloads\WF_Rig.blend)",
+        subtype="FILE_PATH",
     )
     texture_extension_preference: EnumProperty(
         name="Texture Extension",
